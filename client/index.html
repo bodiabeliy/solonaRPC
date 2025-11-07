@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solana Trading Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e0e0e0;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #4facfe;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-buy {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+        }
+
+        .btn-buy:hover {
+            box-shadow: 0 5px 15px rgba(132, 250, 176, 0.4);
+        }
+
+        .btn-sell {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+        }
+
+        .btn-sell:hover {
+            box-shadow: 0 5px 15px rgba(255, 154, 158, 0.4);
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        .result.info {
+            background: #cce7ff;
+            border: 1px solid #b8daff;
+            color: #004085;
+        }
+
+        .price-display {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .price-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4facfe;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #666;
+            font-style: italic;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+
+        .user-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .user-info label {
+            margin-bottom: 2px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-connected {
+            background: #28a745;
+        }
+
+        .status-disconnected {
+            background: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Solana Trading Platform</h1>
+            <p>Trade SOL, BONK, USDC and other tokens with real-time pricing</p>
+            <div style="margin-top: 15px;">
+                <span class="status-indicator status-connected"></span>
+                <span>Server: Connected (Port 5001)</span>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Price Checker Section -->
+            <div class="section">
+                <h2>💰 Token Price Checker</h2>
+                <form id="priceForm">
+                    <div class="form-group">
+                        <label for="priceToken">Select Token:</label>
+                        <select id="priceToken" required>
+                            <option value="">Choose a token...</option>
+                            <option value="SOL">SOL (Solana)</option>
+                            <option value="BONK">BONK</option>
+                            <option value="USDC">USDC</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">Get Current Price</button>
+                </form>
+                
+                <div class="price-display" id="priceDisplay" style="display: none;">
+                    <div class="price-value" id="priceValue">$0.00</div>
+                    <small>Current market price</small>
+                </div>
+                
+                <div class="loading" id="priceLoading">Fetching price...</div>
+                <div class="result" id="priceResult"></div>
+            </div>
+
+            <!-- Buy Section -->
+            <div class="section">
+                <h2>📈 Buy Tokens</h2>
+                <div class="user-info">
+                    <div class="form-group">
+                        <label for="buyUserId">User ID:</label>
+                        <input type="text" id="buyUserId" placeholder="Enter your user ID" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="buyWallet">Wallet Address:</label>
+                        <input type="text" id="buyWallet" placeholder="Your Solana wallet address" required>
+                    </div>
+                </div>
+                
+                <form id="buyForm">
+                    <div class="form-group">
+                        <label for="buyToken">Token:</label>
+                        <select id="buyToken" required>
+                            <option value="">Select token to buy...</option>
+                            <option value="SOL">SOL (Solana)</option>
+                            <option value="BONK">BONK</option>
+                            <option value="USDC">USDC</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="buyAmount">Amount:</label>
+                        <input type="number" id="buyAmount" step="0.000001" min="0.000001" placeholder="0.000000" required>
+                    </div>
+                    <button type="submit" class="btn btn-buy">Buy Token</button>
+                </form>
+                
+                <div class="loading" id="buyLoading">Processing purchase...</div>
+                <div class="result" id="buyResult"></div>
+            </div>
+
+            <!-- Sell Section -->
+            <div class="section">
+                <h2>📉 Sell Tokens</h2>
+                <div class="user-info">
+                    <div class="form-group">
+                        <label for="sellUserId">User ID:</label>
+                        <input type="text" id="sellUserId" placeholder="Enter your user ID" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="sellWallet">Wallet Address:</label>
+                        <input type="text" id="sellWallet" placeholder="Your Solana wallet address" required>
+                    </div>
+                </div>
+                
+                <form id="sellForm">
+                    <div class="form-group">
+                        <label for="sellToken">Token:</label>
+                        <select id="sellToken" required>
+                            <option value="">Select token to sell...</option>
+                            <option value="SOL">SOL (Solana)</option>
+                            <option value="BONK">BONK</option>
+                            <option value="USDC">USDC</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="sellAmount">Amount:</label>
+                        <input type="number" id="sellAmount" step="0.000001" min="0.000001" placeholder="0.000000" required>
+                    </div>
+                    <button type="submit" class="btn btn-sell">Sell Token</button>
+                </form>
+                
+                <div class="loading" id="sellLoading">Processing sale...</div>
+                <div class="result" id="sellResult"></div>
+            </div>
+
+            <!-- PnL Section -->
+            <div class="section full-width">
+                <h2>📊 Profit & Loss (PnL)</h2>
+                <form id="pnlForm">
+                    <div class="form-group">
+                        <label for="pnlUserId">User ID:</label>
+                        <input type="text" id="pnlUserId" placeholder="Enter user ID to check PnL" required>
+                    </div>
+                    <button type="submit" class="btn">Calculate PnL</button>
+                </form>
+                
+                <div class="loading" id="pnlLoading">Calculating PnL...</div>
+                <div class="result" id="pnlResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5001';
+
+        // Utility functions
+        function showLoading(elementId) {
+            document.getElementById(elementId).style.display = 'block';
+        }
+
+        function hideLoading(elementId) {
+            document.getElementById(elementId).style.display = 'none';
+        }
+
+        function showResult(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `result ${type}`;
+            element.style.display = 'block';
+        }
+
+        function formatJSON(obj) {
+            return JSON.stringify(obj, null, 2);
+        }
+
+        // Price checker functionality
+        document.getElementById('priceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const token = document.getElementById('priceToken').value;
+            
+            if (!token) return;
+            
+            showLoading('priceLoading');
+            document.getElementById('priceResult').style.display = 'none';
+            document.getElementById('priceDisplay').style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_BASE}/price/${token}`);
+                const data = await response.json();
+                hideLoading('priceLoading');
+
+                if (response.ok && data.price !== undefined) {
+                    const price = data.price;
+                    document.getElementById('priceValue').textContent = `$${price.toFixed(6)}`;
+                    document.getElementById('priceDisplay').style.display = 'block';
+                    showResult('priceResult', `Current ${token} price: $${price}`, 'success');
+                } else {
+                    showResult('priceResult', `Error: ${data.error || 'Failed to fetch price'}`, 'error');
+                }
+            } catch (error) {
+                hideLoading('priceLoading');
+                showResult('priceResult', `Network error: ${error.message}`, 'error');
+            }
+        });
+
+        // Buy functionality
+        document.getElementById('buyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const userId = document.getElementById('buyUserId').value;
+            const wallet = document.getElementById('buyWallet').value;
+            const token = document.getElementById('buyToken').value;
+            const amount = parseFloat(document.getElementById('buyAmount').value);
+            
+            if (!userId || !wallet || !token || !amount) {
+                showResult('buyResult', 'Please fill all fields', 'error');
+                return;
+            }
+            
+            showLoading('buyLoading');
+            document.getElementById('buyResult').style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_BASE}/buy`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        token: token,
+                        amount: amount,
+                        wallet_address: wallet
+                    })
+                });
+
+                const data = await response.json();
+                hideLoading('buyLoading');
+
+                if (response.ok) {
+                    showResult('buyResult', `✅ Purchase Successful!\n\n${formatJSON(data)}`, 'success');
+                    // Clear form
+                    document.getElementById('buyAmount').value = '';
+                } else {
+                    showResult('buyResult', `❌ Purchase Failed:\n${data.error || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                hideLoading('buyLoading');
+                showResult('buyResult', `❌ Network Error:\n${error.message}`, 'error');
+            }
+        });
+
+        // Sell functionality
+        document.getElementById('sellForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const userId = document.getElementById('sellUserId').value;
+            const wallet = document.getElementById('sellWallet').value;
+            const token = document.getElementById('sellToken').value;
+            const amount = parseFloat(document.getElementById('sellAmount').value);
+            
+            if (!userId || !wallet || !token || !amount) {
+                showResult('sellResult', 'Please fill all fields', 'error');
+                return;
+            }
+            
+            showLoading('sellLoading');
+            document.getElementById('sellResult').style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_BASE}/sell`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        token: token,
+                        amount: amount,
+                        wallet_address: wallet
+                    })
+                });
+
+                const data = await response.json();
+                hideLoading('sellLoading');
+
+                if (response.ok) {
+                    showResult('sellResult', `✅ Sale Successful!\n\n${formatJSON(data)}`, 'success');
+                    // Clear form
+                    document.getElementById('sellAmount').value = '';
+                } else {
+                    showResult('sellResult', `❌ Sale Failed:\n${data.error || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                hideLoading('sellLoading');
+                showResult('sellResult', `❌ Network Error:\n${error.message}`, 'error');
+            }
+        });
+
+        // PnL functionality
+        document.getElementById('pnlForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const userId = document.getElementById('pnlUserId').value;
+            
+            if (!userId) {
+                showResult('pnlResult', 'Please enter a user ID', 'error');
+                return;
+            }
+            
+            showLoading('pnlLoading');
+            document.getElementById('pnlResult').style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_BASE}/pnl/${userId}`);
+                const data = await response.json();
+                hideLoading('pnlLoading');
+
+                if (response.ok) {
+                    let resultText = `📊 PnL Report for User: ${data.user_id}\n\n`;
+                    resultText += `💰 Total PnL: $${data.total_pnl}\n\n`;
+                    resultText += `📈 Token Breakdown:\n`;
+                    
+                    if (data.tokens.length === 0) {
+                        resultText += `No trades found for this user.`;
+                    } else {
+                        data.tokens.forEach(token => {
+                            const emoji = token.pnl >= 0 ? '📈' : '📉';
+                            const sign = token.pnl >= 0 ? '+' : '';
+                            resultText += `${emoji} ${token.token}: ${sign}$${token.pnl}\n`;
+                        });
+                    }
+                    
+                    showResult('pnlResult', resultText, data.total_pnl >= 0 ? 'success' : 'error');
+                } else {
+                    showResult('pnlResult', `❌ PnL Calculation Failed:\n${data.error || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                hideLoading('pnlLoading');
+                showResult('pnlResult', `❌ Network Error:\n${error.message}`, 'error');
+            }
+        });
+
+        // Auto-copy user ID between forms for convenience
+        function syncUserIds() {
+            const userIds = ['buyUserId', 'sellUserId', 'pnlUserId'];
+            userIds.forEach(sourceId => {
+                document.getElementById(sourceId).addEventListener('input', (e) => {
+                    const value = e.target.value;
+                    userIds.forEach(targetId => {
+                        if (targetId !== sourceId && !document.getElementById(targetId).value) {
+                            document.getElementById(targetId).value = value;
+                        }
+                    });
+                });
+            });
+        }
+
+        // Auto-copy wallet addresses
+        function syncWallets() {
+            const wallets = ['buyWallet', 'sellWallet'];
+            wallets.forEach(sourceId => {
+                document.getElementById(sourceId).addEventListener('input', (e) => {
+                    const value = e.target.value;
+                    wallets.forEach(targetId => {
+                        if (targetId !== sourceId && !document.getElementById(targetId).value) {
+                            document.getElementById(targetId).value = value;
+                        }
+                    });
+                });
+            });
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            syncUserIds();
+            syncWallets();
+            console.log('🚀 Solana Trading Interface Loaded');
+        });
+    </script>
+</body>
+</html>
