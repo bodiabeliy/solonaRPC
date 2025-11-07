@@ -27,7 +27,6 @@ class SolanaService {
                 this.wallet = Keypair.generate(); 
             }
         } else {
-            // For development, generate a new keypair
             this.wallet = Keypair.generate();
         }
         
@@ -41,66 +40,26 @@ class SolanaService {
                 'SOL': 'So11111111111111111111111111111111111111112', // Wrapped SOL
                 'BONK': 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', // BONK token
                 'USDC': 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', // USDC
-                'BTC': '9n4nbM75f5Ui33ZbPYXn59EwSgE8CGsHtAeTH5YFeJ9E', // BTC (wrapped)
-                'ETH': '2FPyTwcZLUg1MDrwsyoP4D6s1tM7hAkHYRjkNb5w6Pxk', // ETH (wrapped)
-                'USDT': 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'  // USDT
-            };
-            
-            const mintAddress = tokenMints[tokenSymbol.toUpperCase()];
-            
-            if (!mintAddress) {
-                console.warn(`Token ${tokenSymbol} not found in supported tokens`);
-                return 0.001; // Fallback price for unknown tokens
             }
             
+            const mintAddress = tokenMints[tokenSymbol.toUpperCase()];
+           
             // Use Jupiter API v3 to get real price data
-            const jupiterUrl = `https://lite-api.jup.ag/price/v3?ids=${mintAddress}`;
-            
-            console.log(`Fetching price for ${tokenSymbol} from Jupiter API v3:`, jupiterUrl);
-            
-            const response = await axios.get(jupiterUrl);
+            const jupiterUrl = `${process.env.JUPITER_API_URL}/v3?ids=${mintAddress}`;
+                        const response = await axios.get(jupiterUrl);
             
             if (response.data && response.data[mintAddress] && response.data[mintAddress].usdPrice) {
                 const price = response.data[mintAddress].usdPrice;
-                console.log(`Price for ${tokenSymbol}: $${price}`);
                 return price;
-            } else {
-                console.warn(`No price data found for ${tokenSymbol} (${mintAddress})`);
-                // Fallback to mock prices if Jupiter API doesn't have the token
-                const fallbackPrices = {
-                    'SOL': 250.75,
-                    'BONK': 0.00001,
-                    'USDC': 1.00,
-                    'BTC': 65000.00,
-                    'ETH': 3500.00,
-                    'USDT': 1.00
-                };
-                return fallbackPrices[tokenSymbol.toUpperCase()] || 0.001;
             }
             
         } catch (error) {
             console.error('Error fetching token price from Jupiter API:', error.message);
-            
-            // Fallback to mock prices if API fails
-            const fallbackPrices = {
-                'SOL': 250.75,
-                'BONK': 0.00001,
-                'USDC': 1.00,
-                'BTC': 65000.00,
-                'ETH': 3500.00,
-                'USDT': 1.00
-            };
-            
-            console.log(`Using fallback price for ${tokenSymbol}`);
-            return fallbackPrices[tokenSymbol.toUpperCase()] || 0.001;
         }
     }
 
     async buySolana(amount, userWallet) {
         try {
-            // For SOL, we'll simulate a buy transaction
-            // In real implementation, you would interact with a DEX like Jupiter
-            
             const fromPubkey = new PublicKey(userWallet);
             const toPubkey = this.wallet.publicKey;
             
@@ -112,8 +71,7 @@ class SolanaService {
                 })
             );
 
-            // In production, this would be signed by the user's wallet
-            // For demo purposes, we'll create a mock transaction hash
+            
             const mockTxHash = 'mock_tx_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
             
             return {
@@ -193,12 +151,6 @@ class SolanaService {
 
     async confirmTransaction(txHash) {
         try {
-            // For mock transactions, always return confirmed
-            if (txHash.startsWith('mock_')) {
-                return true;
-            }
-            
-            // For real transactions, check confirmation status
             const confirmation = await this.connection.confirmTransaction(txHash, 'confirmed');
             return !confirmation.value.err;
         } catch (error) {
